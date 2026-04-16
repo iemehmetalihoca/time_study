@@ -1,0 +1,1666 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Zaman Etüdü + Kroki – SHD / Depo Adres</title>
+
+  <style>
+    :root{
+      --bg:#f6f7f9;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --border:#e2e8f0;
+      --shadow: 0 10px 24px rgba(2,6,23,.10);
+      --radius:18px;
+
+      --btn:#0b5fff;
+      --btn2:#10b981;
+      --danger:#ef4444;
+      --warn:#f59e0b;
+
+      /* JS ile dinamik ayarlanacak */
+      --slot: 26px;
+      --gap: 5px;
+
+      --slotBorder:#cbd5e1;
+      --slotBg:#ffffff;
+      --slotHover:#eef2ff;
+
+      --colBorder:#64748b;
+      --wallLine:#475569;
+
+      --doorBg:#f59e0b;
+      --doorHover:#fde68a;
+      --doorBorder:#f59e0b;
+
+      --roadBg:#fb923c;
+      --roadHover:#fdba74;
+      --roadBorder:#fb923c;
+
+      --safeTop: env(safe-area-inset-top, 0px);
+      --safeBottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Helvetica Neue", sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      overflow:hidden; /* ✅ sayfa scroll yok */
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ✅ Telefon app ekranı */
+    .app{
+      height: 100dvh;
+      width: 100vw;
+      padding: calc(10px + var(--safeTop)) 10px calc(10px + var(--safeBottom)) 10px;
+      display:flex;
+      justify-content:center;
+      overflow:hidden; /* ✅ */
+    }
+    .card{
+      width:min(430px, 100%);
+      height:100%;
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      padding: 2px;
+      overflow:hidden; /* ✅ */
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+
+    .title{
+      font-weight:1000;
+      font-size: 15px;
+      letter-spacing:.2px;
+      margin:0;
+      line-height:1.15;
+    }
+
+    /* ✅ ekranlar */
+    .screen{
+      flex:1;
+      overflow:hidden;
+      display:none;
+      flex-direction:column;
+      gap:10px;
+      min-height:0;
+    }
+    .screen.active{ display:flex; }
+
+    /* =========================
+       ✅ KROKİ (SABİT, SCROLL YOK)
+       ========================= */
+    .planCanvas{
+      flex: 1 1 auto;
+      min-height: 0;
+      border:1px dashed var(--border);
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+      padding:2px;
+      overflow:hidden; /* ✅ */
+      display:flex;
+    }
+
+    .rotViewport{
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow:hidden; /* ✅ */
+      border-radius: 12px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .rotInner{
+      position:absolute;
+      left: 50%;
+      top: 50%;
+      transform-origin: top left;
+      /* transform JS ile ayarlanacak */
+      will-change: transform;
+    }
+
+    .zone{
+      display:inline-block;
+      background:#ffffffcc;
+      border:1px solid var(--border);
+      border-radius: 14px;
+      padding: 2px;
+      box-shadow: 0 10px 22px rgba(2,6,23,.08);
+      backdrop-filter: blur(6px);
+      width: fit-content;
+    }
+
+    .patternGrid{
+      display:grid;
+      gap: var(--gap);
+      align-content:start;
+      justify-content:start;
+      width: fit-content;
+    }
+
+    /* =========================
+       ✅ SLOT LABEL: düz (upright)
+       ========================= */
+    .slot{
+      width: var(--slot);
+      height: var(--slot);
+      border: 1px solid var(--slotBorder);
+      background: var(--slotBg);
+      border-radius: 6px;
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      user-select:none;
+      touch-action: manipulation;
+      padding:2;
+      position:relative;
+      color: #0f172a;
+    }
+    .slot:hover{ background: var(--slotHover); }
+
+    /* ✅ yazılar düz dursun diye iç etiketleri geri döndürüyoruz */
+    .slot .zlabel,
+    .slot .ablabel{
+      transform: rotate(90deg); /* çünkü tüm kroki -90 dönüyor */
+      transform-origin: center;
+    }
+
+    .slot .zlabel{
+      position:absolute;
+      left:4px;
+      top:3px;
+      font-size:9px;
+      font-weight:1000;
+      opacity:.9;
+      line-height:1;
+      pointer-events:none;
+    }
+    .slot .ablabel{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:14px;
+      font-weight:1000;
+      line-height:1;
+      pointer-events:none;
+    }
+
+    .slot.pick-source{
+      outline: 2px solid var(--btn);
+      outline-offset: 1px;
+      background: #eef2ff;
+      border-color: var(--btn);
+    }
+    .slot.pick-target{
+      outline: 2px solid var(--btn2);
+      outline-offset: 1px;
+      background: #ecfdf5;
+      border-color: var(--btn2);
+    }
+
+    .slot.door{
+      width: calc((var(--slot) * 2) + var(--gap));
+      height: var(--slot);
+      background: var(--doorBg);
+      border-color: var(--doorBorder);
+      border-radius: 10px;
+      color: #0f172a;
+    }
+    .slot.door:hover{ background: var(--doorHover); }
+
+    .slot.road{
+      background: var(--roadBg);
+      border-color: var(--roadBorder);
+      border-radius: 8px;
+      color:#0f172a;
+    }
+    .slot.road:hover{ background: var(--roadHover); }
+
+    .voidCell{width:var(--slot);height:var(--slot);visibility:hidden;pointer-events:none}
+    .columnCell{
+      width: var(--slot);
+      height: var(--slot);
+      border: 2px solid var(--colBorder);
+      border-radius: 4px;
+      position:relative;
+      background: transparent;
+      pointer-events:none;
+    }
+    .columnCell::after{
+      content:"";
+      position:absolute;
+      inset: 5px;
+      border: 2px solid var(--colBorder);
+      border-radius: 3px;
+      opacity:.9;
+    }
+
+    .wallCell{width:var(--slot);height:var(--slot);background:transparent;pointer-events:none;position:relative}
+    .wallH::before{
+      content:"";
+      position:absolute;left:1px;right:1px;top:50%;
+      height:2px;transform:translateY(-50%);
+      background:var(--wallLine);border-radius:2px;opacity:.95;
+    }
+    .wallV::before{
+      content:"";
+      position:absolute;top:1px;bottom:1px;left:50%;
+      width:2px;transform:translateX(-50%);
+      background:var(--wallLine);border-radius:2px;opacity:.95;
+    }
+    .wallC::before{
+      content:"";
+      position:absolute;left:50%;top:50%;
+      width:2px;height:50%;
+      transform:translate(-50%,-50%);
+      background:var(--wallLine);border-radius:2px;opacity:.95;
+    }
+    .wallC::after{
+      content:"";
+      position:absolute;left:50%;top:50%;
+      width:50%;height:2px;
+      transform:translate(-50%,-50%);
+      background:var(--wallLine);border-radius:2px;opacity:.95;
+    }
+
+    /* =========================
+       ✅ ALT KONTROLLER (tek ekranda sığacak)
+       ========================= */
+    .note{
+      width:100%;
+      border:1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline:none;
+    }
+
+    .timerRow{
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap:10px;
+      align-items:stretch;
+    }
+
+    .timer{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 16px;
+      border:1px solid var(--border);
+      background: linear-gradient(180deg, #ffffff, #f8fafc);
+      min-height: 74px;
+    }
+    .timer .big{font-size:32px;font-weight:1000;letter-spacing:.5px}
+    .timer .meta{
+      display:flex;flex-direction:column;gap:4px;
+      align-items:flex-end;text-align:right;
+      font-size:12px;color:var(--muted);font-weight:800
+    }
+
+    .sideBtns{
+      display:grid;
+      gap:8px;
+      align-content:start;
+    }
+
+    .actions{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:10px;
+    }
+
+    .btn{
+      border:none;border-radius:16px;
+      padding:12px 10px;min-height:46px;
+      font-weight:1000;cursor:pointer;
+      box-shadow: 0 8px 18px rgba(2,6,23,.10);
+      color:white;
+    }
+    .btn.primary{background: var(--btn)}
+    .btn.warn{background: var(--warn)}
+    .btn.good{background: var(--btn2)}
+    .btn.danger{background: var(--danger)}
+    .btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+
+    .mini{
+      border:1px solid var(--border);
+      background:#fff;
+      border-radius: 12px;
+      padding: 10px 12px;
+      min-height: 36px;
+      font-weight: 900;
+      cursor:pointer;
+      white-space:nowrap;
+    }
+
+    /* ✅ EN ALT: tek buton (Kayıtlar) */
+    .bottomBar{
+      margin-top:auto;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:10px;
+    }
+    .navBtn{
+      border:1px solid var(--border);
+      background:#0f2a5f;
+      color:#fff;
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-weight:1000;
+      min-height: 48px;
+      cursor:pointer;
+      box-shadow: 0 8px 18px rgba(2,6,23,.12);
+    }
+
+    /* =========================
+       ✅ KAYITLAR EKRANI
+       ========================= */
+    .recordsTop{
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .recordsTop .title2{
+      font-weight:1000;
+      font-size: 14px;
+      margin:0;
+      flex:1;
+    }
+    .recordsBox{
+      flex:1;
+      min-height:0;
+      border:1px solid var(--border);
+      border-radius: 16px;
+      overflow:auto; /* kayıtlar burada akar */
+      background:#fff;
+    }
+    /* scrollbar gizle */
+    .recordsBox::-webkit-scrollbar{ width:0; height:0; }
+    .recordsBox{ scrollbar-width:none; }
+
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+    }
+    thead th{
+      position: sticky;
+      top: 0;
+      background:#0f2a5f;
+      color:#fff;
+      font-size: 12px;
+      text-align:left;
+      padding: 10px;
+      letter-spacing:.2px;
+      z-index: 1;
+    }
+    tbody td{
+      padding: 10px;
+      border-top:1px solid var(--border);
+      font-size: 13px;
+      vertical-align: top;
+    }
+    .rowBtns{display:flex;gap:8px;flex-wrap:wrap}
+    .rowBtn{
+      border:1px solid var(--border);
+      background:#fff;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-weight: 1000;
+      cursor:pointer;
+      min-height: 38px;
+      white-space:nowrap;
+    }
+    .rowBtn.danger{border-color:#fecaca;background:#fff5f5;color:#b91c1c}
+    .rowBtn.good{border-color:#bbf7d0;background:#f0fdf4;color:#166534}
+    .rowBtn.muted{border-color:var(--border);background:#f8fafc;color:#334155}
+    .rowBtn.pickA{border-color:#c7d2fe;background:#eef2ff;color:#1d4ed8}
+    .rowBtn.pickB{border-color:#bbf7d0;background:#ecfdf5;color:#166534}
+
+    .editInput{
+      width:100%;
+      border:1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline:none;
+      background:#fff;
+    }
+    .editInput:focus{
+      border-color:#c7d2fe;
+      box-shadow: 0 0 0 3px rgba(99,102,241,.18);
+    }
+
+    .exportRow{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: calc(16px + var(--safeBottom));
+      transform: translateX(-50%);
+      background: rgba(15,23,42,.92);
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: 0 10px 26px rgba(0,0,0,.25);
+      display:none;
+      z-index: 50;
+      max-width: min(92vw, 740px);
+      text-align:center;
+    }
+
+    @media (max-width: 420px){
+      .timer .big{font-size:30px}
+      .btn{min-height:44px}
+      .mini{padding:10px 10px}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="card">
+      <h1 class="title">Zaman Etüdü – Kroki Üzerinden A(Al) / B(Bırak)</h1>
+
+      <!-- ✅ MAIN SCREEN -->
+      <div class="screen active" id="screenMain">
+        <div class="planCanvas">
+          <div class="rotViewport" id="rotViewport">
+            <div class="rotInner" id="canvas"></div>
+          </div>
+        </div>
+
+        <input class="note" id="note" placeholder="Not..." />
+
+        <div class="timerRow">
+          <div class="timer">
+            <div>
+              <div class="muted" style="font-weight:900;font-size:12px;margin-bottom:4px;">Süre</div>
+              <div class="big" id="timeText">00:00.0</div>
+            </div>
+            <div class="meta">
+              <div id="statusText">Hazır</div>
+              <div class="muted" id="hintText">Başlat</div>
+            </div>
+          </div>
+
+          <div class="sideBtns">
+            <button class="mini" id="btnSwap" type="button" title="A↔B">Swap</button>
+            <button class="mini" id="btnClearPick" type="button">Temizle</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="btnStart">Başlat</button>
+          <button class="btn warn" id="btnStop" disabled>Durdur</button>
+          <button class="btn good" id="btnSave" disabled>Onayla</button>
+          <button class="btn danger" id="btnReset">Sil</button>
+        </div>
+
+        <div class="bottomBar">
+          <button class="navBtn" id="btnOpenRecords" type="button">Kayıtlar</button>
+        </div>
+      </div>
+
+      <!-- ✅ RECORDS SCREEN -->
+      <div class="screen" id="screenRecords">
+        <div class="recordsTop">
+          <button class="mini" id="btnBackMain" type="button">← Geri</button>
+          <p class="title2">Kayıtlar</p>
+        </div>
+
+        <div class="recordsBox">
+          <table>
+            <thead>
+              <tr>
+                <th>Tarih/Saat</th>
+                <th>A → B</th>
+                <th>Süre (sn)</th>
+                <th>Not</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+
+        <div class="exportRow">
+          <button class="mini" id="btnExportXLSX" type="button">Excel</button>
+          <button class="mini" id="btnBackupJSON" type="button">Yedek</button>
+          <button class="mini" id="btnImportJSON" type="button">İçe Al</button>
+          <button class="mini" id="btnClearAll" type="button" title="Tüm kayıtları siler">Tümünü Sil</button>
+        </div>
+
+        <input type="file" id="jsonFile" accept="application/json" style="display:none;" />
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (() => {
+    // =========================
+    // PATTERN (SENİN D1)
+    // =========================
+    const PATTERN_D1 = [
+      ".LWWWWWL",
+      ".|P.PPP|",
+      ".|P.PPP|",
+      ".|P.PPP|",
+      "LLPRPPP|",
+      "P.RRR..|",
+      "P|PRPPP|",
+      "P|PRPPP|",
+      "P|PRPPP|",
+      "W.RRWWWW|",
+      "P|PRPPPP|",
+      "P|PRPPPP|",
+      "P|CRPPPP|",
+      "P|PRRR..|",
+      "LWDWDL",
+    ];
+
+    // Kayıt storage
+    const LS_KEY = 'zaman_etudu_records_minui_v1';
+    const MIN_SECONDS_TO_SAVE = 0.3;
+
+    // Seçimler
+    let selectedSource = '';
+    let selectedTarget = '';
+    let sourceBtnEl = null;
+    let targetBtnEl = null;
+    let nextPick = 'A';
+
+    // Timer
+    let running = false;
+    let startPerf = 0;
+    let elapsedMs = 0;
+    let rafId = null;
+
+    // Edit mod
+    let records = loadRecords();
+    let editPickCtx = null;
+
+    // DOM
+    const btnClearPick = document.getElementById('btnClearPick');
+    const btnSwap = document.getElementById('btnSwap');
+
+    const timeText = document.getElementById('timeText');
+    const statusText = document.getElementById('statusText');
+    const hintText = document.getElementById('hintText');
+
+    const btnStart = document.getElementById('btnStart');
+    const btnStop  = document.getElementById('btnStop');
+    const btnSave  = document.getElementById('btnSave');
+    const btnReset = document.getElementById('btnReset');
+
+    const noteEl = document.getElementById('note');
+    const rowsEl = document.getElementById('rows');
+
+    const btnExportXLSX = document.getElementById('btnExportXLSX');
+    const btnBackupJSON = document.getElementById('btnBackupJSON');
+    const btnImportJSON = document.getElementById('btnImportJSON');
+    const btnClearAll = document.getElementById('btnClearAll');
+    const jsonFile = document.getElementById('jsonFile');
+
+    const toastEl = document.getElementById('toast');
+    const canvas = document.getElementById('canvas');
+    const rotViewport = document.getElementById('rotViewport');
+
+    const screenMain = document.getElementById('screenMain');
+    const screenRecords = document.getElementById('screenRecords');
+    const btnOpenRecords = document.getElementById('btnOpenRecords');
+    const btnBackMain = document.getElementById('btnBackMain');
+
+    const addrToEl = new Map();
+
+    function toast(msg){
+      toastEl.textContent = msg;
+      toastEl.style.display = 'block';
+      clearTimeout(toastEl._t);
+      toastEl._t = setTimeout(() => toastEl.style.display = 'none', 2200);
+    }
+
+    function pad2(n){ return String(n).padStart(2,'0'); }
+
+    function formatTime(ms){
+      const totalSec = ms / 1000;
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec - m*60;
+      const ss = Math.floor(s);
+      const tenths = Math.floor((s - ss) * 10);
+      return String(m).padStart(2,'0') + ':' + String(ss).padStart(2,'0') + '.' + tenths;
+    }
+
+    function nowISO(){
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2,'0');
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function loadRecords(){
+      try{
+        const raw = localStorage.getItem(LS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      }catch(e){ return []; }
+    }
+
+    function saveRecords(){
+      localStorage.setItem(LS_KEY, JSON.stringify(records));
+      renderTable();
+    }
+
+    function clearPickHighlights(){
+      document.querySelectorAll('.slot.pick-source,.slot.pick-target').forEach(el=>{
+        el.classList.remove('pick-source','pick-target');
+      });
+    }
+
+    // ✅ Slot içi label helper
+    function ensureSlotLabels(el){
+      if(!el) return;
+      let z = el.querySelector('.zlabel');
+      let ab = el.querySelector('.ablabel');
+      if(!z){
+        z = document.createElement('span');
+        z.className = 'zlabel';
+        el.appendChild(z);
+      }
+      if(!ab){
+        ab = document.createElement('span');
+        ab.className = 'ablabel';
+        el.appendChild(ab);
+      }
+      return { z, ab };
+    }
+
+    function getBaseLabel(el){
+      const z = el?.dataset?.zone || '';
+      if(el.classList.contains('door')) return 'KAPI';
+      if(el.classList.contains('road')) return 'YOL';
+      if(z === 'PR') return 'ÜRT';
+      return z; // D1
+    }
+
+    function clearSlotLabels(){
+      document.querySelectorAll('.slot').forEach(el => {
+        const { z, ab } = ensureSlotLabels(el);
+        z.textContent = getBaseLabel(el);
+        ab.textContent = '';
+        el.setAttribute('aria-label', z.textContent);
+      });
+    }
+
+    function applySlotLabels(){
+      clearSlotLabels();
+
+      if(sourceBtnEl){
+        const { z, ab } = ensureSlotLabels(sourceBtnEl);
+        z.textContent = getBaseLabel(sourceBtnEl);
+        ab.textContent = 'A';
+        sourceBtnEl.setAttribute('aria-label', `A (Aldığım): ${selectedSource}`);
+      }
+      if(targetBtnEl){
+        const { z, ab } = ensureSlotLabels(targetBtnEl);
+        z.textContent = getBaseLabel(targetBtnEl);
+        ab.textContent = 'B';
+        targetBtnEl.setAttribute('aria-label', `B (Bıraktığım): ${selectedTarget}`);
+      }
+    }
+
+    function markPicked(){
+      clearPickHighlights();
+      if(sourceBtnEl) sourceBtnEl.classList.add('pick-source');
+      if(targetBtnEl) targetBtnEl.classList.add('pick-target');
+      applySlotLabels();
+    }
+
+    function updateButtons(){
+      btnStart.disabled = false;
+
+      if(elapsedMs === 0 && !running){
+        btnStart.textContent = 'Başlat';
+      }else{
+        btnStart.textContent = 'Yeniden Başlat';
+      }
+
+      btnStop.disabled = !(running || elapsedMs > 0);
+      btnStop.textContent = running ? 'Durdur' : (elapsedMs > 0 ? 'Devam Et' : 'Durdur');
+
+      btnSave.disabled = !(running || elapsedMs > 0);
+
+      if(running){
+        statusText.textContent = 'Çalışıyor…';
+        hintText.textContent = 'Onayla → kaydet | Sil → 00';
+      }else{
+        statusText.textContent = elapsedMs > 0 ? 'Durduruldu' : 'Hazır';
+        hintText.textContent = (elapsedMs > 0) ? 'Devam Et / Onayla / Sil' : 'Başlat';
+      }
+    }
+
+    function tick(){
+      if(!running) return;
+      elapsedMs = performance.now() - startPerf;
+      timeText.textContent = formatTime(elapsedMs);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startFresh(){
+      elapsedMs = 0;
+      timeText.textContent = '00:00.0';
+
+      running = true;
+      startPerf = performance.now();
+      updateButtons();
+      if(rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(tick);
+
+      if (navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request('screen').catch(()=>{});
+      }
+    }
+
+    function resume(){
+      if(elapsedMs <= 0){ startFresh(); return; }
+      running = true;
+      startPerf = performance.now() - elapsedMs;
+      updateButtons();
+      if(rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(tick);
+
+      if (navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request('screen').catch(()=>{});
+      }
+    }
+
+    function stop(){
+      if(!running) return;
+      running = false;
+      if(rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      updateButtons();
+      toast('Durduruldu.');
+    }
+
+    function reset(){
+      if(running){
+        running = false;
+        if(rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      elapsedMs = 0;
+      timeText.textContent = '00:00.0';
+      noteEl.value = '';
+      updateButtons();
+      toast('Sıfırlandı (00:00.0).');
+    }
+
+    function save(){
+      const msNow = running ? (performance.now() - startPerf) : elapsedMs;
+      const secondsRaw = msNow / 1000;
+
+      if(msNow <= 0){
+        toast('Kayıt için önce süreyi başlat.');
+        return;
+      }
+
+      if(secondsRaw < MIN_SECONDS_TO_SAVE){
+        if(running){
+          running = false;
+          if(rafId) cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        elapsedMs = 0;
+        timeText.textContent = '00:00.0';
+        updateButtons();
+        toast(`Çok kısa: ${secondsRaw.toFixed(2)} sn. Kaydedilmedi.`);
+        return;
+      }
+
+      const seconds = Math.round(secondsRaw * 10) / 10;
+
+      const rec = {
+        ts: nowISO(),
+        source: selectedSource || '',
+        target: selectedTarget || '',
+        seconds,
+        note: (noteEl.value || '').trim()
+      };
+
+      records.unshift(rec);
+      saveRecords();
+
+      if(running){
+        running = false;
+        if(rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      elapsedMs = 0;
+      timeText.textContent = '00:00.0';
+      noteEl.value = '';
+
+      updateButtons();
+      toast('Kaydedildi.');
+    }
+
+    function downloadBlob(filename, blob){
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function backupJSON(){
+      const blob = new Blob([JSON.stringify(records, null, 2)], {type:'application/json'});
+      downloadBlob(`zaman_etudu_backup_${Date.now()}.json`, blob);
+      toast('JSON yedek indirildi.');
+    }
+
+    function importJSON(){
+      jsonFile.value = '';
+      jsonFile.click();
+    }
+
+    jsonFile.addEventListener('change', async (e)=>{
+      const file = e.target.files && e.target.files[0];
+      if(!file) return;
+      try{
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if(!Array.isArray(data)) throw new Error('Geçersiz format');
+
+        records = data
+          .filter(x => x && typeof x === 'object')
+          .map(x => ({
+            ts: x.ts || nowISO(),
+            source: x.source || '',
+            target: x.target || '',
+            seconds: Number(x.seconds) || 0,
+            note: (x.note || '').toString()
+          }));
+        saveRecords();
+        toast('JSON içe alındı.');
+      }catch(err){
+        toast('JSON okunamadı.');
+      }
+    });
+
+    function clearAll(){
+      if(records.length === 0){ toast('Zaten boş.'); return; }
+      const ok = confirm('TÜM kayıtları silmek istediğine emin misin?');
+      if(!ok) return;
+      records = [];
+      saveRecords();
+      toast('Tüm kayıtlar silindi.');
+    }
+
+    // =========================
+    // KROKİ OLUŞTURMA (zone header/meta yok)
+    // =========================
+    let lastZoneInfo = { rows: 0, cols: 0 };
+
+    function buildZone({mount, zoneKey, depoNo, patternRows}){
+      const zone = document.createElement('div');
+      zone.className = 'zone';
+      zone.dataset.zone = String(zoneKey);
+
+      const grid = document.createElement('div');
+      grid.className = 'patternGrid';
+      zone.appendChild(grid);
+      mount.appendChild(zone);
+
+      const rows = patternRows.length;
+      const cols = Math.max(...patternRows.map(r => r.length));
+      lastZoneInfo = { rows, cols };
+
+      grid.style.gridTemplateColumns = `repeat(${cols}, var(--slot))`;
+
+      let doorCount = 0;
+      const skip = new Set();
+
+      for(let r=0; r<rows; r++){
+        const row = patternRows[r].padEnd(cols, '.');
+        for(let c=0; c<cols; c++){
+          const keyRC = `${r},${c}`;
+          if(skip.has(keyRC)){
+            const v = document.createElement('div');
+            v.className = 'voidCell';
+            grid.appendChild(v);
+            continue;
+          }
+
+          const ch = row[c];
+
+          if(ch === '.'){
+            const v = document.createElement('div');
+            v.className = 'voidCell';
+            grid.appendChild(v);
+            continue;
+          }
+
+          if(ch === 'W' || ch === '|' || ch === 'L'){
+            const w = document.createElement('div');
+            w.className = 'wallCell ' + (ch === 'W' ? 'wallH' : ch === '|' ? 'wallV' : 'wallC');
+            grid.appendChild(w);
+            continue;
+          }
+
+          if(ch === 'C'){
+            const col = document.createElement('div');
+            col.className = 'columnCell';
+            grid.appendChild(col);
+            continue;
+          }
+
+          if(ch === 'D'){
+            doorCount++;
+            const doorId = pad2(doorCount);
+            if(c + 1 < cols) skip.add(`${r},${c+1}`);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'slot door';
+
+            const addr = `D${depoNo}-DOOR-${doorId}`;
+            btn.dataset.addr = addr;
+            btn.dataset.zone = zoneKey;
+
+            btn.style.gridColumn = "span 2";
+            btn.addEventListener('click', () => handlePick(addr, btn));
+
+            ensureSlotLabels(btn);
+
+            grid.appendChild(btn);
+            addrToEl.set(addr, btn);
+            continue;
+          }
+
+          if(ch === 'P'){
+            const Rr = pad2(r + 1);
+            const Cc = pad2(c + 1);
+            const addr = `D${depoNo}-R${Rr}-C${Cc}`;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'slot';
+            btn.dataset.addr = addr;
+            btn.dataset.zone = zoneKey;
+
+            btn.addEventListener('click', () => handlePick(addr, btn));
+            ensureSlotLabels(btn);
+
+            grid.appendChild(btn);
+            addrToEl.set(addr, btn);
+            continue;
+          }
+
+          if(ch === 'R'){
+            const Rr = pad2(r + 1);
+            const Cc = pad2(c + 1);
+            const addr = `D${depoNo}-YOL-R${Rr}-C${Cc}`;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'slot road';
+            btn.dataset.addr = addr;
+            btn.dataset.zone = zoneKey;
+
+            btn.addEventListener('click', () => handlePick(addr, btn));
+            ensureSlotLabels(btn);
+
+            grid.appendChild(btn);
+            addrToEl.set(addr, btn);
+            continue;
+          }
+
+          const v = document.createElement('div');
+          v.className = 'voidCell';
+          grid.appendChild(v);
+        }
+      }
+    }
+
+    function setA(addr, btnEl){
+      if(btnEl === targetBtnEl){
+        selectedTarget = '';
+        targetBtnEl = null;
+      }
+      selectedSource = addr;
+      sourceBtnEl = btnEl;
+      markPicked();
+      updateButtons();
+    }
+
+    function setB(addr, btnEl){
+      if(btnEl === sourceBtnEl){
+        selectedSource = '';
+        sourceBtnEl = null;
+      }
+      selectedTarget = addr;
+      targetBtnEl = btnEl;
+      markPicked();
+      updateButtons();
+    }
+
+    function stopPickFromEdit(){ editPickCtx = null; }
+
+    function handlePick(addr, btnEl){
+      if(editPickCtx){
+        const { idx, field } = editPickCtx;
+        if(!records[idx]){
+          stopPickFromEdit();
+          toast('Kayıt bulunamadı.');
+          return;
+        }
+        if(field === 'source'){
+          records[idx].source = addr;
+          setA(addr, btnEl);
+          toast('A güncellendi.');
+        }else{
+          records[idx].target = addr;
+          setB(addr, btnEl);
+          toast('B güncellendi.');
+        }
+        saveRecords();
+        stopPickFromEdit();
+        return;
+      }
+
+      const pick = nextPick;
+      if(pick === 'A'){
+        setA(addr, btnEl);
+        toast('A seçildi.');
+        nextPick = 'B';
+        return;
+      }
+      setB(addr, btnEl);
+      toast('B seçildi.');
+      nextPick = 'A';
+    }
+
+    function renderTable(){
+      rowsEl.innerHTML = '';
+
+      records.forEach((r, idx)=>{
+        const tr = document.createElement('tr');
+
+        const tdTs = document.createElement('td');
+        const tdLoc = document.createElement('td');
+        const tdSec = document.createElement('td');
+        const tdNote = document.createElement('td');
+        const tdAct = document.createElement('td');
+
+        function renderViewMode(){
+          tdTs.textContent = r.ts || '';
+          tdLoc.textContent = `${r.source || '—'} → ${r.target || '—'}`;
+          tdSec.textContent = (r.seconds ?? '').toString();
+          tdNote.textContent = r.note || '';
+
+          tdAct.innerHTML = '';
+          const wrap = document.createElement('div');
+          wrap.className = 'rowBtns';
+
+          const bEdit = document.createElement('button');
+          bEdit.className = 'rowBtn';
+          bEdit.textContent = 'Düzenle';
+          bEdit.addEventListener('click', renderEditMode);
+
+          const bDel = document.createElement('button');
+          bDel.className = 'rowBtn danger';
+          bDel.textContent = 'Sil';
+          bDel.addEventListener('click', ()=>{
+            const ok = confirm('Bu kaydı silmek istediğine emin misin?');
+            if(!ok) return;
+            records.splice(idx,1);
+            saveRecords();
+            toast('Kayıt silindi.');
+          });
+
+          wrap.appendChild(bEdit);
+          wrap.appendChild(bDel);
+          tdAct.appendChild(wrap);
+        }
+
+        function renderEditMode(){
+          tdTs.innerHTML = '';
+          const tsIn = document.createElement('input');
+          tsIn.className = 'editInput';
+          tsIn.value = r.ts || '';
+          tdTs.appendChild(tsIn);
+
+          tdLoc.innerHTML = '';
+          const locWrap = document.createElement('div');
+          locWrap.style.display = 'grid';
+          locWrap.style.gap = '6px';
+
+          const rowA = document.createElement('div');
+          rowA.style.display = 'grid';
+          rowA.style.gridTemplateColumns = '1fr auto';
+          rowA.style.gap = '8px';
+
+          const srcIn = document.createElement('input');
+          srcIn.className = 'editInput';
+          srcIn.value = r.source || '';
+          srcIn.readOnly = true;
+
+          const bPickA = document.createElement('button');
+          bPickA.type = 'button';
+          bPickA.className = 'rowBtn pickA';
+          bPickA.textContent = 'A değiştir';
+          bPickA.addEventListener('click', ()=>{
+            editPickCtx = { idx, field: 'source' };
+            toast('A için yeni yer seç: krokide tıkla.');
+            // otomatik geri dön, kullanıcı krokiden seçsin
+            openMain();
+          });
+
+          rowA.appendChild(srcIn);
+          rowA.appendChild(bPickA);
+
+          const rowB = document.createElement('div');
+          rowB.style.display = 'grid';
+          rowB.style.gridTemplateColumns = '1fr auto';
+          rowB.style.gap = '8px';
+
+          const tgtIn = document.createElement('input');
+          tgtIn.className = 'editInput';
+          tgtIn.value = r.target || '';
+          tgtIn.readOnly = true;
+
+          const bPickB = document.createElement('button');
+          bPickB.type = 'button';
+          bPickB.className = 'rowBtn pickB';
+          bPickB.textContent = 'B değiştir';
+          bPickB.addEventListener('click', ()=>{
+            editPickCtx = { idx, field: 'target' };
+            toast('B için yeni yer seç: krokide tıkla.');
+            openMain();
+          });
+
+          rowB.appendChild(tgtIn);
+          rowB.appendChild(bPickB);
+
+          locWrap.appendChild(rowA);
+          locWrap.appendChild(rowB);
+          tdLoc.appendChild(locWrap);
+
+          tdSec.innerHTML = '';
+          const secIn = document.createElement('input');
+          secIn.className = 'editInput';
+          secIn.type = 'number';
+          secIn.step = '0.1';
+          secIn.min = '0';
+          secIn.value = (r.seconds ?? 0).toString();
+          tdSec.appendChild(secIn);
+
+          tdNote.innerHTML = '';
+          const noteIn = document.createElement('input');
+          noteIn.className = 'editInput';
+          noteIn.value = r.note || '';
+          tdNote.appendChild(noteIn);
+
+          tdAct.innerHTML = '';
+          const wrap = document.createElement('div');
+          wrap.className = 'rowBtns';
+
+          const bSave = document.createElement('button');
+          bSave.className = 'rowBtn good';
+          bSave.textContent = 'Kaydet';
+
+          const bCancel = document.createElement('button');
+          bCancel.className = 'rowBtn muted';
+          bCancel.textContent = 'İptal';
+
+          bSave.addEventListener('click', ()=>{
+            const secVal = Number(secIn.value);
+            if(Number.isNaN(secVal) || secVal < 0){
+              toast('Süre geçersiz.');
+              secIn.focus();
+              return;
+            }
+            r.ts = (tsIn.value || '').trim();
+            r.source = (srcIn.value || '').trim();
+            r.target = (tgtIn.value || '').trim();
+            r.seconds = Math.round(secVal * 10) / 10;
+            r.note = (noteIn.value || '').trim();
+            saveRecords();
+            toast('Kayıt güncellendi.');
+            stopPickFromEdit();
+            renderViewMode();
+          });
+
+          bCancel.addEventListener('click', ()=>{
+            stopPickFromEdit();
+            renderViewMode();
+          });
+
+          wrap.appendChild(bSave);
+          wrap.appendChild(bCancel);
+          tdAct.appendChild(wrap);
+
+          // sync inputs
+          const syncTimer = setInterval(()=>{
+            if(!document.body.contains(tr)){
+              clearInterval(syncTimer);
+              return;
+            }
+            srcIn.value = records[idx]?.source || '';
+            tgtIn.value = records[idx]?.target || '';
+          }, 200);
+        }
+
+        tr.appendChild(tdTs);
+        tr.appendChild(tdLoc);
+        tr.appendChild(tdSec);
+        tr.appendChild(tdNote);
+        tr.appendChild(tdAct);
+
+        rowsEl.appendChild(tr);
+        renderViewMode();
+      });
+    }
+
+    // =========================
+    // ✅ OFFLINE XLSX EXPORT (KÜTÜPHANESİZ)
+    // =========================
+    function strToU8(s){ return new TextEncoder().encode(s); }
+    function u8Concat(chunks){
+      let total = 0;
+      for(const c of chunks) total += c.length;
+      const out = new Uint8Array(total);
+      let off = 0;
+      for(const c of chunks){ out.set(c, off); off += c.length; }
+      return out;
+    }
+
+    const CRC_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for(let i=0;i<256;i++){
+        let c = i;
+        for(let k=0;k<8;k++){
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[i] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32(u8){
+      let c = 0xFFFFFFFF;
+      for(let i=0;i<u8.length;i++){
+        c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+      }
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function writeU16LE(n){ return new Uint8Array([n & 255, (n >>> 8) & 255]); }
+    function writeU32LE(n){ return new Uint8Array([n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]); }
+
+    function zipStore(files){
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for(const f of files){
+        const nameU8 = strToU8(f.name);
+        const data = f.data;
+        const c = crc32(data);
+        const size = data.length;
+
+        const localHeader = u8Concat([
+          writeU32LE(0x04034b50),
+          writeU16LE(20),
+          writeU16LE(0),
+          writeU16LE(0),
+          writeU16LE(0),
+          writeU16LE(0),
+          writeU32LE(c),
+          writeU32LE(size),
+          writeU32LE(size),
+          writeU16LE(nameU8.length),
+          writeU16LE(0),
+          nameU8
+        ]);
+
+        localParts.push(localHeader, data);
+
+        const centralHeader = u8Concat([
+          writeU32LE(0x02014b50),
+          writeU16LE(20),
+          writeU16LE(20),
+          writeU16LE(0),
+          writeU16LE(0),
+          writeU16LE(0),
+          writeU16LE(0),
+          writeU32LE(c),
+          writeU32LE(size),
+          writeU32LE(size),
+          writeU16LE(nameU8.length),
+          writeU16LE(0),
+          writeU16LE(0),
+          writeU16LE(0),
+          writeU16LE(0),
+          writeU32LE(0),
+          writeU32LE(offset),
+          nameU8
+        ]);
+        centralParts.push(centralHeader);
+
+        offset += localHeader.length + data.length;
+      }
+
+      const centralDir = u8Concat(centralParts);
+      const centralOffset = offset;
+      const centralSize = centralDir.length;
+
+      const eocd = u8Concat([
+        writeU32LE(0x06054b50),
+        writeU16LE(0),
+        writeU16LE(0),
+        writeU16LE(files.length),
+        writeU16LE(files.length),
+        writeU32LE(centralSize),
+        writeU32LE(centralOffset),
+        writeU16LE(0)
+      ]);
+
+      return u8Concat([...localParts, centralDir, eocd]);
+    }
+
+    function xmlEscape(s){
+      return (s ?? '').toString()
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'",'&apos;');
+    }
+    function colLetter(n){
+      let s = '';
+      while(n > 0){
+        const m = (n - 1) % 26;
+        s = String.fromCharCode(65 + m) + s;
+        n = Math.floor((n - 1) / 26);
+      }
+      return s;
+    }
+
+    function buildSheetXML(table){
+      let out = [];
+      out.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
+      out.push('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">');
+      out.push('<sheetData>');
+
+      for(let r=0; r<table.length; r++){
+        const rowIndex = r + 1;
+        out.push(`<row r="${rowIndex}">`);
+        const row = table[r];
+        for(let c=0; c<row.length; c++){
+          const colIndex = c + 1;
+          const ref = `${colLetter(colIndex)}${rowIndex}`;
+          const cell = row[c];
+          if(cell.t === 'n'){
+            const num = Number(cell.v);
+            const safe = Number.isFinite(num) ? num : 0;
+            out.push(`<c r="${ref}" t="n"><v>${safe}</v></c>`);
+          }else{
+            const txt = xmlEscape(cell.v);
+            out.push(`<c r="${ref}" t="inlineStr"><is><t>${txt}</t></is></c>`);
+          }
+        }
+        out.push('</row>');
+      }
+
+      out.push('</sheetData>');
+      out.push('</worksheet>');
+      return out.join('');
+    }
+
+    function buildXLSXBlob(records){
+      const headers = ["TarihSaat","A_Adres","B_Adres","Sure_sn","Not"];
+      const table = [];
+      table.push(headers.map(h => ({t:'s', v:h})));
+
+      for(const r of records){
+        table.push([
+          {t:'s', v: r.ts || ''},
+          {t:'s', v: r.source || ''},
+          {t:'s', v: r.target || ''},
+          {t:'n', v: Number(r.seconds ?? 0)},
+          {t:'s', v: r.note || ''}
+        ]);
+      }
+
+      const sheet1 = buildSheetXML(table);
+
+      const contentTypes =
+`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+</Types>`;
+
+      const rels =
+`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+      const workbook =
+`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+ xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="ZamanEtudu" sheetId="1" r:id="rId1"/>
+  </sheets>
+</workbook>`;
+
+      const workbookRels =
+`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1"
+   Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"
+   Target="worksheets/sheet1.xml"/>
+</Relationships>`;
+
+      const files = [
+        {name: "[Content_Types].xml", data: strToU8(contentTypes)},
+        {name: "_rels/.rels", data: strToU8(rels)},
+        {name: "xl/workbook.xml", data: strToU8(workbook)},
+        {name: "xl/_rels/workbook.xml.rels", data: strToU8(workbookRels)},
+        {name: "xl/worksheets/sheet1.xml", data: strToU8(sheet1)},
+      ];
+
+      const zipU8 = zipStore(files);
+      return new Blob([zipU8], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    }
+
+    function exportExcelXLSX_OFFLINE(){
+      if(records.length === 0){ toast('Kayıt yok.'); return; }
+      const blob = buildXLSXBlob(records);
+      const fname = `zaman_etudu_${Date.now()}.xlsx`;
+      downloadBlob(fname, blob);
+      toast('Excel (.xlsx) indirildi.');
+    }
+
+    // =========================
+    // ✅ KROKİYİ EKRANA TAM SIĞDIR
+    // - scroll yok
+    // - slot boyutu dinamik
+    // - döndürme + ölçekleme JS ile
+    // =========================
+    function fitKrokiToViewport(){
+  // ✅ önce slot/gap sabit olsun (istersen oynarsın)
+  document.documentElement.style.setProperty('--gap', '5px');
+  document.documentElement.style.setProperty('--slot', '26px');
+
+  const vpW = rotViewport.clientWidth;
+  const vpH = rotViewport.clientHeight;
+  if(!vpW || !vpH) return;
+
+  // ✅ 1) önce sadece rotate (scale yok) uygula
+  canvas.style.position = "absolute";
+  canvas.style.left = "50%";
+  canvas.style.top  = "50%";
+  canvas.style.transformOrigin = "center";
+  canvas.style.transform = "translate(-50%, -50%) rotate(-90deg)";
+
+  // ✅ 2) gerçek bbox ölç (rotate sonrası)
+  const rect = canvas.getBoundingClientRect();
+  if(!rect.width || !rect.height) return;
+
+  // ✅ 3) viewport’a sığacak scale hesapla (biraz pay bırak)
+  const pad = 8; // kenarlardan güvenlik payı
+  const s = Math.min((vpW - pad*2) / rect.width, (vpH - pad*2) / rect.height);
+
+  // ✅ 4) final transform: merkez + rotate + scale
+  canvas.style.transform = `translate(-50%, -50%) rotate(-90deg) scale(${s})`;
+}
+    // =========================
+    // BUTONLAR
+    // =========================
+    btnClearPick.addEventListener('click', ()=>{
+      stopPickFromEdit();
+      selectedSource = '';
+      selectedTarget = '';
+      sourceBtnEl = null;
+      targetBtnEl = null;
+      nextPick = 'A';
+      markPicked();
+      updateButtons();
+      toast('Temizlendi. Sıra: A');
+    });
+
+    btnSwap.addEventListener('click', ()=>{
+      if(editPickCtx){
+        toast('Düzenle modunda seçim bekleniyor. İptal et veya krokiden tıkla.');
+        return;
+      }
+      if(!selectedSource && !selectedTarget){ toast('Swap için seçim yok.'); return; }
+      const s = selectedSource;
+      const t = selectedTarget;
+      selectedSource = t;
+      selectedTarget = s;
+      const sEl = sourceBtnEl;
+      const tEl = targetBtnEl;
+      sourceBtnEl = tEl;
+      targetBtnEl = sEl;
+      markPicked();
+      toast('Swap yapıldı.');
+      updateButtons();
+    });
+
+    btnStart.addEventListener('click', ()=>{
+      if(editPickCtx){
+        toast('Düzenle modunda A/B seçimi bekleniyor. Önce bitir.');
+        return;
+      }
+      startFresh();
+      toast('Başladı / Yeniden başlatıldı.');
+    });
+
+    btnStop.addEventListener('click', () => running ? stop() : resume());
+    btnSave.addEventListener('click', save);
+    btnReset.addEventListener('click', reset);
+
+    btnBackupJSON.addEventListener('click', backupJSON);
+    btnImportJSON.addEventListener('click', importJSON);
+    btnClearAll.addEventListener('click', clearAll);
+    btnExportXLSX.addEventListener('click', exportExcelXLSX_OFFLINE);
+
+    // ekran geçiş
+    function openRecords(){
+      screenMain.classList.remove('active');
+      screenRecords.classList.add('active');
+      renderTable();
+    }
+    function openMain(){
+      screenRecords.classList.remove('active');
+      screenMain.classList.add('active');
+      // tekrar sığdır (orientation değişmiş olabilir)
+      requestAnimationFrame(()=> fitKrokiToViewport());
+    }
+    btnOpenRecords.addEventListener('click', openRecords);
+    btnBackMain.addEventListener('click', openMain);
+
+    // Klavye kısayolları
+    document.addEventListener('keydown', (e)=>{
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      const inTyping = (tag === 'input' || tag === 'textarea' || tag === 'select');
+      if(inTyping) return;
+
+      if(e.key === 'Escape'){
+        if(editPickCtx){
+          stopPickFromEdit();
+          toast('A/B değiştir iptal.');
+        }
+      }
+      if(e.key === ' '){
+        e.preventDefault();
+        if(editPickCtx){
+          toast('Düzenle modunda space kapalı. (ESC ile iptal)');
+          return;
+        }
+        running ? stop() : (elapsedMs > 0 ? resume() : startFresh());
+      }
+      if(e.key === 'Enter'){
+        if(editPickCtx){
+          toast('Düzenle modunda Enter kapalı. (ESC ile iptal)');
+          return;
+        }
+        save();
+      }
+    });
+
+    // =========================
+    // init
+    // =========================
+    buildZone({ mount: canvas, zoneKey: "P", depoNo: 1, patternRows: PATTERN_D1 });
+
+    renderTable();
+    markPicked();
+    updateButtons();
+
+    // ilk fit
+    requestAnimationFrame(() => {
+  clearSlotLabels();
+  fitKrokiToViewport();
+  requestAnimationFrame(() => fitKrokiToViewport());
+  setTimeout(() => fitKrokiToViewport(), 120);
+});
+
+  })();
+  </script>
+</body>
+</html>
